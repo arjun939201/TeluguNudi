@@ -4,15 +4,14 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>తెలుగు నుడి — సొరుగులు &amp; అనుపలు</title>
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css?v=2" />
 </head>
 <body>
   <header class="top-bar">
     <div class="top-bar-inner">
       <div class="brand">
-        <button id="mobile-drawer-toggle" class="icon-btn" aria-label="సొరుగులు తెరువు">&#9776;</button>
         <span class="space-badge">తె</span>
-        <div>
+        <div class="brand-text">
           <h1 id="space-title">తెలుగు నుడి</h1>
           <p id="space-subtitle">ఇమురాలు, వాకువలు, కోటీలు, మరియు మాటకట్టు అమరం</p>
         </div>
@@ -23,35 +22,18 @@
     </div>
   </header>
 
-  <div class="layout-container">
-    <aside id="drawer-sidebar" class="drawer-sidebar" aria-label="సొరుగులు">
-      <div class="drawer-header">
-        <h2>సొరుగులు (Drawers)</h2>
-        <span id="total-count" class="pill">0</span>
-      </div>
-      <nav id="drawer-list" class="drawer-list"></nav>
-    </aside>
+  <main class="main-container">
+    <div class="toolbar">
+      <span id="summary-text" class="muted-text">సొరుగులు లోడ్ అవుతున్నాయి...</span>
+      <select id="sort-select" aria-label="అనుపల వరుస">
+        <option value="newest">కొత్తవి ముందు</option>
+        <option value="oldest">పాతవి ముందు</option>
+      </select>
+    </div>
 
-    <main class="feed-area">
-      <!-- Drawer Cards Menu -->
-      <section aria-label="సొరుగుల జాబితా" class="drawer-cards-section">
-        <div id="drawer-cards-grid" class="drawer-cards-grid"></div>
-      </section>
-
-      <div class="feed-header">
-        <div>
-          <h2 id="active-drawer-title">అన్ని అనుపలు</h2>
-          <p id="active-drawer-desc" class="muted-text">అన్ని సొరుగులలోని అనుపలు చూపబడుతున్నాయి</p>
-        </div>
-        <select id="sort-select" aria-label="అనుపల వరుస">
-          <option value="newest">కొత్తవి ముందు</option>
-          <option value="oldest">పాతవి ముందు</option>
-        </select>
-      </div>
-
-      <div id="posts-feed" class="posts-feed"></div>
-    </main>
-  </div>
+    <!-- Accordion Drawers Container -->
+    <section id="drawers-container" class="drawers-container" aria-label="సొరుగులు"></section>
+  </main>
 
   <div id="post-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
     <div class="modal-backdrop" id="modal-backdrop"></div>
@@ -68,6 +50,6 @@
     </article>
   </div>
 
-  <script src="script.js"></script>
+  <script src="script.js?v=2"></script>
 </body>
 </html>

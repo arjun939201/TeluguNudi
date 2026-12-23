@@ -2,7 +2,7 @@ const state = {
   space: {},
   drawers: [],
   posts: [],
-  activeDrawer: "all",
+  openDrawers: new Set(["imuralu"]),
   searchQuery: "",
   sortBy: "newest"
 };
@@ -10,16 +10,10 @@ const state = {
 const elements = {
   spaceTitle: document.getElementById("space-title"),
   spaceSubtitle: document.getElementById("space-subtitle"),
-  totalCount: document.getElementById("total-count"),
-  drawerList: document.getElementById("drawer-list"),
-  drawerCardsGrid: document.getElementById("drawer-cards-grid"),
-  activeDrawerTitle: document.getElementById("active-drawer-title"),
-  activeDrawerDesc: document.getElementById("active-drawer-desc"),
-  postsFeed: document.getElementById("posts-feed"),
+  summaryText: document.getElementById("summary-text"),
+  drawersContainer: document.getElementById("drawers-container"),
   searchInput: document.getElementById("search-input"),
   sortSelect: document.getElementById("sort-select"),
-  sidebar: document.getElementById("drawer-sidebar"),
-  mobileToggle: document.getElementById("mobile-drawer-toggle"),
   modal: document.getElementById("post-modal"),
   modalBackdrop: document.getElementById("modal-backdrop"),
   modalClose: document.getElementById("modal-close"),
@@ -33,7 +27,7 @@ const elements = {
 
 async function init() {
   try {
-    const response = await fetch("posts.json");
+    const response = await fetch("posts.json?v=" + Date.now());
     if (!response.ok) {
       throw new Error(`HTTP ${response.status}`);
     }
@@ -43,17 +37,23 @@ async function init() {
     state.drawers = data.drawers || [];
     state.posts = data.posts || [];
 
-    if (state.space.title) elements.spaceTitle.textContent = state.space.title;
-    if (state.space.subtitle) elements.spaceSubtitle.textContent = state.space.subtitle;
+    // Always keep "తెలుగు నుడి" unless explicitly changed
+    elements.spaceTitle.textContent = "తెలుగు నుడి";
+    if (state.space.subtitle) {
+      elements.spaceSubtitle.textContent = state.space.subtitle;
+    }
+
+    if (state.drawers.length > 0 && state.openDrawers.size === 0) {
+      state.openDrawers.add(state.drawers[0].id);
+    }
 
     renderDrawers();
-    renderPosts();
     bindEvents();
   } catch (err) {
-    elements.postsFeed.innerHTML = `
+    elements.drawersContainer.innerHTML = `
       <div class="empty-state">
         <h3>posts.json లోడ్ కాలేదు</h3>
-        <p>స్థానిక సర్వర్ (ఉదాహరణకు: <code>python -m http.server</code>) ద్వారా తెరవండి.</p>
+        <p>దయచేసి posts.json ఫైల్ సరిగ్గా ఉందో లేదో చూడండి.</p>
       </div>
     `;
   }
@@ -64,144 +64,118 @@ function getDrawerName(drawerId) {
   return found ? found.name : drawerId;
 }
 
-function selectDrawer(drawerId) {
-  state.activeDrawer = drawerId;
-  elements.sidebar.classList.remove("open");
-  renderDrawers();
-  renderPosts();
+function matchesSearch(post, query) {
+  if (!query) return true;
+  const inTitle = post.title.toLowerCase().includes(query);
+  const inExcerpt = post.excerpt.toLowerCase().includes(query);
+  const inTags = (post.tags || []).some((t) => t.toLowerCase().includes(query));
+  return inTitle || inExcerpt || inTags;
 }
 
 function renderDrawers() {
-  elements.totalCount.textContent = state.posts.length;
-
-  const allMeta = {
-    id: "all",
-    name: "అన్ని అనుపలు",
-    icon: "🗂️",
-    description: "అన్ని సొరుగులలోని అనుపలు",
-    count: state.posts.length
-  };
-
-  const items = [
-    allMeta,
-    ...state.drawers.map((drawer) => ({
-      id: drawer.id,
-      name: drawer.name,
-      icon: drawer.icon || "📁",
-      description: drawer.description || "",
-      count: state.posts.filter((p) => p.drawer === drawer.id).length
-    }))
-  ];
-
-  // Render Sidebar List
-  elements.drawerList.innerHTML = "";
-  items.forEach((item) => {
-    const btn = document.createElement("button");
-    btn.className = `drawer-item ${state.activeDrawer === item.id ? "active" : ""}`;
-    btn.innerHTML = `
-      <span class="drawer-item-label">
-        <span>${item.icon}</span>
-        <span>${item.name}</span>
-      </span>
-      <span class="pill">${item.count}</span>
-    `;
-    btn.addEventListener("click", () => selectDrawer(item.id));
-    elements.drawerList.appendChild(btn);
-  });
-
-  // Render Drawer Cards Grid Menu
-  elements.drawerCardsGrid.innerHTML = "";
-  items.forEach((item) => {
-    const card = document.createElement("button");
-    card.className = `drawer-card-btn ${state.activeDrawer === item.id ? "active" : ""}`;
-    card.innerHTML = `
-      <div class="drawer-card-top">
-        <span class="drawer-card-icon">${item.icon}</span>
-        <span class="pill">${item.count}</span>
-      </div>
-      <div class="drawer-card-title">${item.name}</div>
-      <div class="drawer-card-sub">${item.description}</div>
-    `;
-    card.addEventListener("click", () => selectDrawer(item.id));
-    elements.drawerCardsGrid.appendChild(card);
-  });
-}
-
-function getFilteredPosts() {
   const query = state.searchQuery.trim().toLowerCase();
+  let totalMatched = 0;
 
-  return state.posts
-    .filter((post) => {
-      const matchesDrawer = state.activeDrawer === "all" || post.drawer === state.activeDrawer;
-      if (!matchesDrawer) return false;
+  elements.drawersContainer.innerHTML = "";
 
-      if (!query) return true;
-      const inTitle = post.title.toLowerCase().includes(query);
-      const inExcerpt = post.excerpt.toLowerCase().includes(query);
-      const inTags = (post.tags || []).some((t) => t.toLowerCase().includes(query));
-      return inTitle || inExcerpt || inTags;
-    })
-    .sort((a, b) => {
-      const dateA = new Date(a.date);
-      const dateB = new Date(b.date);
-      return state.sortBy === "newest" ? dateB - dateA : dateA - dateB;
+  state.drawers.forEach((drawer, index) => {
+    const drawerPosts = state.posts
+      .filter((p) => p.drawer === drawer.id && matchesSearch(p, query))
+      .sort((a, b) => {
+        const dateA = new Date(a.date);
+        const dateB = new Date(b.date);
+        return state.sortBy === "newest" ? dateB - dateA : dateA - dateB;
+      });
+
+    totalMatched += drawerPosts.length;
+
+    // If searching, hide drawers with 0 matches; otherwise show all drawers
+    if (query && drawerPosts.length === 0) {
+      return;
+    }
+
+    const isOpen = query ? true : state.openDrawers.has(drawer.id);
+
+    const card = document.createElement("div");
+    card.className = `drawer-card ${isOpen ? "open" : ""}`;
+
+    const toggleBtn = document.createElement("button");
+    toggleBtn.className = "drawer-toggle";
+    toggleBtn.setAttribute("aria-expanded", String(isOpen));
+    toggleBtn.innerHTML = `
+      <div class="drawer-title-group">
+        <span class="drawer-icon">${drawer.icon || "📁"}</span>
+        <div>
+          <div class="drawer-name">${drawer.name}</div>
+          <div class="drawer-desc">${drawer.description || ""}</div>
+        </div>
+      </div>
+      <div class="drawer-right">
+        <span class="pill">${drawerPosts.length}</span>
+        <span class="chevron">&#9662;</span>
+      </div>
+    `;
+
+    toggleBtn.addEventListener("click", () => {
+      if (state.openDrawers.has(drawer.id)) {
+        state.openDrawers.delete(drawer.id);
+      } else {
+        state.openDrawers.add(drawer.id);
+      }
+      renderDrawers();
     });
-}
 
-function renderPosts() {
-  if (state.activeDrawer === "all") {
-    elements.activeDrawerTitle.textContent = "అన్ని అనుపలు";
-    elements.activeDrawerDesc.textContent = "అన్ని సొరుగులలోని అనుపలు చూపబడుతున్నాయి";
-  } else {
-    const drawer = state.drawers.find((d) => d.id === state.activeDrawer);
-    elements.activeDrawerTitle.textContent = drawer ? drawer.name : "సొరుగు";
-    elements.activeDrawerDesc.textContent = drawer ? drawer.description : "";
-  }
+    const panel = document.createElement("div");
+    panel.className = "drawer-panel";
 
-  const filtered = getFilteredPosts();
+    if (drawerPosts.length === 0) {
+      panel.innerHTML = `<p class="muted-text">ఈ సొరుగులో అనుపలు లేవు.</p>`;
+    } else {
+      drawerPosts.forEach((post) => {
+        const postEl = document.createElement("article");
+        postEl.className = "post-card";
 
-  if (filtered.length === 0) {
-    elements.postsFeed.innerHTML = `
-      <div class="empty-state">
-        <p>ఈ సొరుగులో అనుపలు ఏవీ కనబడలేదు.</p>
-      </div>
-    `;
-    return;
-  }
+        const tagsHtml = (post.tags || [])
+          .map((tag) => `<span class="tag">#${tag}</span>`)
+          .join("");
 
-  elements.postsFeed.innerHTML = "";
+        postEl.innerHTML = `
+          <div class="post-meta">
+            <span class="muted-text">${formatDate(post.date)} &middot; ${post.readTime || "3 నిమిషాలు"}</span>
+          </div>
+          <h3 class="post-title">${post.title}</h3>
+          <p class="post-excerpt">${post.excerpt}</p>
+          <div class="post-footer">
+            <div class="tag-row">${tagsHtml}</div>
+            <button class="read-btn">పూర్తి అనుప చదవండి &rarr;</button>
+          </div>
+        `;
 
-  filtered.forEach((post) => {
-    const card = document.createElement("article");
-    card.className = "post-card";
+        postEl.querySelector(".post-title").addEventListener("click", () => openModal(post));
+        postEl.querySelector(".read-btn").addEventListener("click", () => openModal(post));
+        panel.appendChild(postEl);
+      });
+    }
 
-    const tagsHtml = (post.tags || [])
-      .map((tag) => `<span class="tag">#${tag}</span>`)
-      .join("");
-
-    card.innerHTML = `
-      <div class="post-meta">
-        <span class="drawer-tag">${getDrawerName(post.drawer)}</span>
-        <span class="muted-text">${formatDate(post.date)} &middot; ${post.readTime || "3 min read"}</span>
-      </div>
-      <h3 class="post-title">${post.title}</h3>
-      <p class="post-excerpt">${post.excerpt}</p>
-      <div class="post-footer">
-        <div class="tag-row">${tagsHtml}</div>
-        <button class="read-btn">పూర్తి అనుప చదవండి &rarr;</button>
-      </div>
-    `;
-
-    card.querySelector(".post-title").addEventListener("click", () => openModal(post));
-    card.querySelector(".read-btn").addEventListener("click", () => openModal(post));
-
-    elements.postsFeed.appendChild(card);
+    card.appendChild(toggleBtn);
+    card.appendChild(panel);
+    elements.drawersContainer.appendChild(card);
   });
+
+  if (query && totalMatched === 0) {
+    elements.drawersContainer.innerHTML = `
+      <div class="empty-state">
+        <p>"${state.searchQuery}" కు సరిపోయే అనుపలు కనబడలేదు.</p>
+      </div>
+    `;
+  }
+
+  elements.summaryText.textContent = `మొత్తం ${state.drawers.length} సొరుగులు · ${totalMatched} అనుపలు`;
 }
 
 function openModal(post) {
   elements.modalDrawer.textContent = getDrawerName(post.drawer);
-  elements.modalDate.textContent = `${formatDate(post.date)} · ${post.readTime || "3 min read"}`;
+  elements.modalDate.textContent = `${formatDate(post.date)} · ${post.readTime || "3 నిమిషాలు"}`;
   elements.modalTitle.textContent = post.title;
   elements.modalAuthor.textContent = post.author ? `రచన: ${post.author}` : "";
 
@@ -234,16 +208,12 @@ function formatDate(dateStr) {
 function bindEvents() {
   elements.searchInput.addEventListener("input", (e) => {
     state.searchQuery = e.target.value;
-    renderPosts();
+    renderDrawers();
   });
 
   elements.sortSelect.addEventListener("change", (e) => {
     state.sortBy = e.target.value;
-    renderPosts();
-  });
-
-  elements.mobileToggle.addEventListener("click", () => {
-    elements.sidebar.classList.toggle("open");
+    renderDrawers();
   });
 
   elements.modalClose.addEventListener("click", closeModal);
