@@ -1,46 +1,51 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="te">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Space Archive — Drawers &amp; Writings</title>
+  <title>తెలుగు నుడి — సొరుగులు &amp; అనుపలు</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
   <header class="top-bar">
     <div class="top-bar-inner">
       <div class="brand">
-        <button id="mobile-drawer-toggle" class="icon-btn" aria-label="Toggle drawers">&#9776;</button>
-        <span class="space-badge">S</span>
+        <button id="mobile-drawer-toggle" class="icon-btn" aria-label="సొరుగులు తెరువు">&#9776;</button>
+        <span class="space-badge">తె</span>
         <div>
-          <h1 id="space-title">My Writing Space</h1>
-          <p id="space-subtitle">Curated drawers of stories, essays, and reflections</p>
+          <h1 id="space-title">తెలుగు నుడి</h1>
+          <p id="space-subtitle">ఇమురాలు, వాకువలు, కోటీలు, మరియు మాటకట్టు అమరం</p>
         </div>
       </div>
       <div class="search-box">
-        <input type="search" id="search-input" placeholder="Search posts in drawer..." aria-label="Search posts" />
+        <input type="search" id="search-input" placeholder="అనుపలు వెతుకు..." aria-label="అనుపలు వెతుకు" />
       </div>
     </div>
   </header>
 
   <div class="layout-container">
-    <aside id="drawer-sidebar" class="drawer-sidebar" aria-label="Content Drawers">
+    <aside id="drawer-sidebar" class="drawer-sidebar" aria-label="సొరుగులు">
       <div class="drawer-header">
-        <h2>Drawers</h2>
+        <h2>సొరుగులు (Drawers)</h2>
         <span id="total-count" class="pill">0</span>
       </div>
       <nav id="drawer-list" class="drawer-list"></nav>
     </aside>
 
     <main class="feed-area">
+      <!-- Drawer Cards Menu -->
+      <section aria-label="సొరుగుల జాబితా" class="drawer-cards-section">
+        <div id="drawer-cards-grid" class="drawer-cards-grid"></div>
+      </section>
+
       <div class="feed-header">
         <div>
-          <h2 id="active-drawer-title">All Posts</h2>
-          <p id="active-drawer-desc" class="muted-text">Showing everything across all drawers</p>
+          <h2 id="active-drawer-title">అన్ని అనుపలు</h2>
+          <p id="active-drawer-desc" class="muted-text">అన్ని సొరుగులలోని అనుపలు చూపబడుతున్నాయి</p>
         </div>
-        <select id="sort-select" aria-label="Sort posts">
-          <option value="newest">Newest first</option>
-          <option value="oldest">Oldest first</option>
+        <select id="sort-select" aria-label="అనుపల వరుస">
+          <option value="newest">కొత్తవి ముందు</option>
+          <option value="oldest">పాతవి ముందు</option>
         </select>
       </div>
 
@@ -51,7 +56,7 @@
   <div id="post-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
     <div class="modal-backdrop" id="modal-backdrop"></div>
     <article class="modal-card">
-      <button id="modal-close" class="close-btn" aria-label="Close post">&times;</button>
+      <button id="modal-close" class="close-btn" aria-label="మూసివేయి">&times;</button>
       <div class="modal-meta">
         <span id="modal-drawer" class="drawer-tag"></span>
         <span id="modal-date" class="muted-text"></span>

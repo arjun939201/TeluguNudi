@@ -12,6 +12,7 @@ const elements = {
   spaceSubtitle: document.getElementById("space-subtitle"),
   totalCount: document.getElementById("total-count"),
   drawerList: document.getElementById("drawer-list"),
+  drawerCardsGrid: document.getElementById("drawer-cards-grid"),
   activeDrawerTitle: document.getElementById("active-drawer-title"),
   activeDrawerDesc: document.getElementById("active-drawer-desc"),
   postsFeed: document.getElementById("posts-feed"),
@@ -51,8 +52,8 @@ async function init() {
   } catch (err) {
     elements.postsFeed.innerHTML = `
       <div class="empty-state">
-        <h3>Could not load posts.json</h3>
-        <p>If you opened index.html directly via file://, browsers block fetch() requests. Run a local server (for example: <code>python -m http.server</code>) and open http://localhost:8000.</p>
+        <h3>posts.json లోడ్ కాలేదు</h3>
+        <p>స్థానిక సర్వర్ (ఉదాహరణకు: <code>python -m http.server</code>) ద్వారా తెరవండి.</p>
       </div>
     `;
   }
@@ -63,49 +64,67 @@ function getDrawerName(drawerId) {
   return found ? found.name : drawerId;
 }
 
+function selectDrawer(drawerId) {
+  state.activeDrawer = drawerId;
+  elements.sidebar.classList.remove("open");
+  renderDrawers();
+  renderPosts();
+}
+
 function renderDrawers() {
   elements.totalCount.textContent = state.posts.length;
 
-  const allButton = createDrawerButton({
+  const allMeta = {
     id: "all",
-    name: "All Posts",
+    name: "అన్ని అనుపలు",
     icon: "🗂️",
+    description: "అన్ని సొరుగులలోని అనుపలు",
     count: state.posts.length
-  });
+  };
 
-  const drawerButtons = state.drawers.map((drawer) => {
-    const count = state.posts.filter((p) => p.drawer === drawer.id).length;
-    return createDrawerButton({
+  const items = [
+    allMeta,
+    ...state.drawers.map((drawer) => ({
       id: drawer.id,
       name: drawer.name,
       icon: drawer.icon || "📁",
-      count
-    });
-  });
+      description: drawer.description || "",
+      count: state.posts.filter((p) => p.drawer === drawer.id).length
+    }))
+  ];
 
+  // Render Sidebar List
   elements.drawerList.innerHTML = "";
-  elements.drawerList.appendChild(allButton);
-  drawerButtons.forEach((btn) => elements.drawerList.appendChild(btn));
-}
-
-function createDrawerButton({ id, name, icon, count }) {
-  const btn = document.createElement("button");
-  btn.className = `drawer-item ${state.activeDrawer === id ? "active" : ""}`;
-  btn.dataset.drawerId = id;
-  btn.innerHTML = `
-    <span class="drawer-item-label">
-      <span>${icon}</span>
-      <span>${name}</span>
-    </span>
-    <span class="pill">${count}</span>
-  `;
-  btn.addEventListener("click", () => {
-    state.activeDrawer = id;
-    elements.sidebar.classList.remove("open");
-    renderDrawers();
-    renderPosts();
+  items.forEach((item) => {
+    const btn = document.createElement("button");
+    btn.className = `drawer-item ${state.activeDrawer === item.id ? "active" : ""}`;
+    btn.innerHTML = `
+      <span class="drawer-item-label">
+        <span>${item.icon}</span>
+        <span>${item.name}</span>
+      </span>
+      <span class="pill">${item.count}</span>
+    `;
+    btn.addEventListener("click", () => selectDrawer(item.id));
+    elements.drawerList.appendChild(btn);
   });
-  return btn;
+
+  // Render Drawer Cards Grid Menu
+  elements.drawerCardsGrid.innerHTML = "";
+  items.forEach((item) => {
+    const card = document.createElement("button");
+    card.className = `drawer-card-btn ${state.activeDrawer === item.id ? "active" : ""}`;
+    card.innerHTML = `
+      <div class="drawer-card-top">
+        <span class="drawer-card-icon">${item.icon}</span>
+        <span class="pill">${item.count}</span>
+      </div>
+      <div class="drawer-card-title">${item.name}</div>
+      <div class="drawer-card-sub">${item.description}</div>
+    `;
+    card.addEventListener("click", () => selectDrawer(item.id));
+    elements.drawerCardsGrid.appendChild(card);
+  });
 }
 
 function getFilteredPosts() {
@@ -131,11 +150,11 @@ function getFilteredPosts() {
 
 function renderPosts() {
   if (state.activeDrawer === "all") {
-    elements.activeDrawerTitle.textContent = "All Posts";
-    elements.activeDrawerDesc.textContent = "Showing everything across all drawers";
+    elements.activeDrawerTitle.textContent = "అన్ని అనుపలు";
+    elements.activeDrawerDesc.textContent = "అన్ని సొరుగులలోని అనుపలు చూపబడుతున్నాయి";
   } else {
     const drawer = state.drawers.find((d) => d.id === state.activeDrawer);
-    elements.activeDrawerTitle.textContent = drawer ? drawer.name : "Drawer";
+    elements.activeDrawerTitle.textContent = drawer ? drawer.name : "సొరుగు";
     elements.activeDrawerDesc.textContent = drawer ? drawer.description : "";
   }
 
@@ -144,7 +163,7 @@ function renderPosts() {
   if (filtered.length === 0) {
     elements.postsFeed.innerHTML = `
       <div class="empty-state">
-        <p>No posts found in this drawer.</p>
+        <p>ఈ సొరుగులో అనుపలు ఏవీ కనబడలేదు.</p>
       </div>
     `;
     return;
@@ -169,7 +188,7 @@ function renderPosts() {
       <p class="post-excerpt">${post.excerpt}</p>
       <div class="post-footer">
         <div class="tag-row">${tagsHtml}</div>
-        <button class="read-btn">Read full post &rarr;</button>
+        <button class="read-btn">పూర్తి అనుప చదవండి &rarr;</button>
       </div>
     `;
 
@@ -184,7 +203,7 @@ function openModal(post) {
   elements.modalDrawer.textContent = getDrawerName(post.drawer);
   elements.modalDate.textContent = `${formatDate(post.date)} · ${post.readTime || "3 min read"}`;
   elements.modalTitle.textContent = post.title;
-  elements.modalAuthor.textContent = post.author ? `By ${post.author}` : "";
+  elements.modalAuthor.textContent = post.author ? `రచన: ${post.author}` : "";
 
   const paragraphs = Array.isArray(post.content) ? post.content : [post.content];
   elements.modalBody.innerHTML = paragraphs.map((p) => `<p>${p}</p>`).join("");
@@ -205,7 +224,7 @@ function closeModal() {
 function formatDate(dateStr) {
   const date = new Date(dateStr);
   if (Number.isNaN(date.getTime())) return dateStr;
-  return date.toLocaleDateString("en-US", {
+  return date.toLocaleDateString("te-IN", {
     year: "numeric",
     month: "short",
     day: "numeric"
