@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Space Archive — Drawers &amp; Writings</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <div class="brand">
+        <button id="mobile-drawer-toggle" class="icon-btn" aria-label="Toggle drawers">&#9776;</button>
+        <span class="space-badge">S</span>
+        <div>
+          <h1 id="space-title">My Writing Space</h1>
+          <p id="space-subtitle">Curated drawers of stories, essays, and reflections</p>
+        </div>
+      </div>
+      <div class="search-box">
+        <input type="search" id="search-input" placeholder="Search posts in drawer..." aria-label="Search posts" />
+      </div>
+    </div>
+  </header>
+
+  <div class="layout-container">
+    <aside id="drawer-sidebar" class="drawer-sidebar" aria-label="Content Drawers">
+      <div class="drawer-header">
+        <h2>Drawers</h2>
+        <span id="total-count" class="pill">0</span>
+      </div>
+      <nav id="drawer-list" class="drawer-list"></nav>
+    </aside>
+
+    <main class="feed-area">
+      <div class="feed-header">
+        <div>
+          <h2 id="active-drawer-title">All Posts</h2>
+          <p id="active-drawer-desc" class="muted-text">Showing everything across all drawers</p>
+        </div>
+        <select id="sort-select" aria-label="Sort posts">
+          <option value="newest">Newest first</option>
+          <option value="oldest">Oldest first</option>
+        </select>
+      </div>
+
+      <div id="posts-feed" class="posts-feed"></div>
+    </main>
+  </div>
+
+  <div id="post-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-backdrop" id="modal-backdrop"></div>
+    <article class="modal-card">
+      <button id="modal-close" class="close-btn" aria-label="Close post">&times;</button>
+      <div class="modal-meta">
+        <span id="modal-drawer" class="drawer-tag"></span>
+        <span id="modal-date" class="muted-text"></span>
+      </div>
+      <h2 id="modal-title"></h2>
+      <p id="modal-author" class="author-line"></p>
+      <div id="modal-body" class="modal-body"></div>
+      <div id="modal-tags" class="tag-row"></div>
+    </article>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
