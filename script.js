@@ -2,18 +2,15 @@ const state = {
   space: {},
   drawers: [],
   posts: [],
-  openDrawers: new Set(["imuralu"]),
-  searchQuery: "",
-  sortBy: "newest"
+  openDrawers: new Set(),
+  searchQuery: ""
 };
 
 const elements = {
   spaceTitle: document.getElementById("space-title"),
   spaceSubtitle: document.getElementById("space-subtitle"),
-  summaryText: document.getElementById("summary-text"),
-  drawersContainer: document.getElementById("drawers-container"),
+  drawersMenuList: document.getElementById("drawers-menu-list"),
   searchInput: document.getElementById("search-input"),
-  sortSelect: document.getElementById("sort-select"),
   modal: document.getElementById("post-modal"),
   modalBackdrop: document.getElementById("modal-backdrop"),
   modalClose: document.getElementById("modal-close"),
@@ -37,20 +34,15 @@ async function init() {
     state.drawers = data.drawers || [];
     state.posts = data.posts || [];
 
-    // Always keep "తెలుగు నుడి" unless explicitly changed
     elements.spaceTitle.textContent = "తెలుగు నుడి";
     if (state.space.subtitle) {
       elements.spaceSubtitle.textContent = state.space.subtitle;
     }
 
-    if (state.drawers.length > 0 && state.openDrawers.size === 0) {
-      state.openDrawers.add(state.drawers[0].id);
-    }
-
-    renderDrawers();
+    renderMenuList();
     bindEvents();
   } catch (err) {
-    elements.drawersContainer.innerHTML = `
+    elements.drawersMenuList.innerHTML = `
       <div class="empty-state">
         <h3>posts.json లోడ్ కాలేదు</h3>
         <p>దయచేసి posts.json ఫైల్ సరిగ్గా ఉందో లేదో చూడండి.</p>
@@ -72,64 +64,59 @@ function matchesSearch(post, query) {
   return inTitle || inExcerpt || inTags;
 }
 
-function renderDrawers() {
+function renderMenuList() {
   const query = state.searchQuery.trim().toLowerCase();
   let totalMatched = 0;
 
-  elements.drawersContainer.innerHTML = "";
+  elements.drawersMenuList.innerHTML = "";
 
-  state.drawers.forEach((drawer, index) => {
-    const drawerPosts = state.posts
-      .filter((p) => p.drawer === drawer.id && matchesSearch(p, query))
-      .sort((a, b) => {
-        const dateA = new Date(a.date);
-        const dateB = new Date(b.date);
-        return state.sortBy === "newest" ? dateB - dateA : dateA - dateB;
-      });
+  state.drawers.forEach((drawer) => {
+    const drawerPosts = state.posts.filter(
+      (p) => p.drawer === drawer.id && matchesSearch(p, query)
+    );
 
     totalMatched += drawerPosts.length;
 
-    // If searching, hide drawers with 0 matches; otherwise show all drawers
     if (query && drawerPosts.length === 0) {
       return;
     }
 
     const isOpen = query ? true : state.openDrawers.has(drawer.id);
 
-    const card = document.createElement("div");
-    card.className = `drawer-card ${isOpen ? "open" : ""}`;
+    const item = document.createElement("div");
+    item.className = `drawer-menu-item ${isOpen ? "open" : ""}`;
 
-    const toggleBtn = document.createElement("button");
-    toggleBtn.className = "drawer-toggle";
-    toggleBtn.setAttribute("aria-expanded", String(isOpen));
-    toggleBtn.innerHTML = `
-      <div class="drawer-title-group">
+    const headerBtn = document.createElement("button");
+    headerBtn.className = "drawer-menu-header";
+    headerBtn.setAttribute("aria-expanded", String(isOpen));
+    headerBtn.innerHTML = `
+      <div class="drawer-menu-left">
         <span class="drawer-icon">${drawer.icon || "📁"}</span>
         <div>
           <div class="drawer-name">${drawer.name}</div>
           <div class="drawer-desc">${drawer.description || ""}</div>
         </div>
       </div>
-      <div class="drawer-right">
+      <div class="drawer-menu-right">
         <span class="pill">${drawerPosts.length}</span>
         <span class="chevron">&#9662;</span>
       </div>
     `;
 
-    toggleBtn.addEventListener("click", () => {
+    headerBtn.addEventListener("click", () => {
       if (state.openDrawers.has(drawer.id)) {
         state.openDrawers.delete(drawer.id);
       } else {
         state.openDrawers.add(drawer.id);
       }
-      renderDrawers();
+      renderMenuList();
     });
 
-    const panel = document.createElement("div");
-    panel.className = "drawer-panel";
+    const dropdown = document.createElement("div");
+    dropdown.className = "drawer-dropdown";
 
     if (drawerPosts.length === 0) {
-      panel.innerHTML = `<p class="muted-text">ఈ సొరుగులో అనుపలు లేవు.</p>`;
+      dropdown.innerHTML = `<p class="muted-text">ఈ సొరుగులో అనుపలు లేవు.</p>`;
     } else {
       drawerPosts.forEach((post) => {
         const postEl = document.createElement("article");
@@ -153,24 +140,22 @@ function renderDrawers() {
 
         postEl.querySelector(".post-title").addEventListener("click", () => openModal(post));
         postEl.querySelector(".read-btn").addEventListener("click", () => openModal(post));
-        panel.appendChild(postEl);
+        dropdown.appendChild(postEl);
       });
     }
 
-    card.appendChild(toggleBtn);
-    card.appendChild(panel);
-    elements.drawersContainer.appendChild(card);
+    item.appendChild(headerBtn);
+    item.appendChild(dropdown);
+    elements.drawersMenuList.appendChild(item);
   });
 
   if (query && totalMatched === 0) {
-    elements.drawersContainer.innerHTML = `
+    elements.drawersMenuList.innerHTML = `
       <div class="empty-state">
         <p>"${state.searchQuery}" కు సరిపోయే అనుపలు కనబడలేదు.</p>
       </div>
     `;
   }
-
-  elements.summaryText.textContent = `మొత్తం ${state.drawers.length} సొరుగులు · ${totalMatched} అనుపలు`;
 }
 
 function openModal(post) {
@@ -208,12 +193,7 @@ function formatDate(dateStr) {
 function bindEvents() {
   elements.searchInput.addEventListener("input", (e) => {
     state.searchQuery = e.target.value;
-    renderDrawers();
-  });
-
-  elements.sortSelect.addEventListener("change", (e) => {
-    state.sortBy = e.target.value;
-    renderDrawers();
+    renderMenuList();
   });
 
   elements.modalClose.addEventListener("click", closeModal);
