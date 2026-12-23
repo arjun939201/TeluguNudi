@@ -4,43 +4,48 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>తెలుగు నుడి</title>
-  <link rel="stylesheet" href="style.css?v=3" />
+  <link rel="stylesheet" href="style.css?v=4" />
 </head>
 <body>
   <header class="top-bar">
     <div class="top-bar-inner">
-      <div class="brand">
+      <div class="brand" id="brand-home" role="button" tabindex="0">
         <span class="space-badge">తె</span>
         <div class="brand-text">
           <h1 id="space-title">తెలుగు నుడి</h1>
           <p id="space-subtitle">ఇమురాలు, వాకువలు, కోటీలు, మరియు మాటకట్టు అమరం</p>
         </div>
       </div>
-      <div class="search-box">
+      <div class="search-box" id="search-box">
         <input type="search" id="search-input" placeholder="అనుపలు వెతుకు..." aria-label="అనుపలు వెతుకు" />
       </div>
     </div>
   </header>
 
   <main class="main-container">
-    <section id="drawers-menu-list" class="drawers-menu-list" aria-label="సొరుగుల జాబితా"></section>
+    <!-- Home View: Drawer Menu List -->
+    <section id="list-view" aria-label="సొరుగుల జాబితా">
+      <div id="drawers-menu-list" class="drawers-menu-list"></div>
+    </section>
+
+    <!-- Full Post Page View -->
+    <section id="post-view" class="post-page hidden" aria-label="పూర్తి అనుప">
+      <div class="post-page-nav">
+        <button id="back-btn" class="back-btn" type="button">&larr; వెనుకకు (Back)</button>
+        <span id="post-drawer-tag" class="drawer-tag"></span>
+      </div>
+      <article class="post-page-article">
+        <div class="post-page-meta">
+          <span id="post-date" class="muted-text"></span>
+          <span id="post-author" class="muted-text"></span>
+        </div>
+        <h1 id="post-title" class="post-page-title"></h1>
+        <div id="post-body" class="post-page-body"></div>
+        <div id="post-tags" class="tag-row"></div>
+      </article>
+    </section>
   </main>
 
-  <div id="post-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
-    <div class="modal-backdrop" id="modal-backdrop"></div>
-    <article class="modal-card">
-      <button id="modal-close" class="close-btn" aria-label="మూసివేయి">&times;</button>
-      <div class="modal-meta">
-        <span id="modal-drawer" class="drawer-tag"></span>
-        <span id="modal-date" class="muted-text"></span>
-      </div>
-      <h2 id="modal-title"></h2>
-      <p id="modal-author" class="author-line"></p>
-      <div id="modal-body" class="modal-body"></div>
-      <div id="modal-tags" class="tag-row"></div>
-    </article>
-  </div>
-
-  <script src="script.js?v=3"></script>
+  <script src="script.js?v=4"></script>
 </body>
 </html>

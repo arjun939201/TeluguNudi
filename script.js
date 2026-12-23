@@ -3,23 +3,26 @@ const state = {
   drawers: [],
   posts: [],
   openDrawers: new Set(),
-  searchQuery: ""
+  searchQuery: "",
+  activePostId: null
 };
 
 const elements = {
+  brandHome: document.getElementById("brand-home"),
   spaceTitle: document.getElementById("space-title"),
   spaceSubtitle: document.getElementById("space-subtitle"),
-  drawersMenuList: document.getElementById("drawers-menu-list"),
+  searchBox: document.getElementById("search-box"),
   searchInput: document.getElementById("search-input"),
-  modal: document.getElementById("post-modal"),
-  modalBackdrop: document.getElementById("modal-backdrop"),
-  modalClose: document.getElementById("modal-close"),
-  modalDrawer: document.getElementById("modal-drawer"),
-  modalDate: document.getElementById("modal-date"),
-  modalTitle: document.getElementById("modal-title"),
-  modalAuthor: document.getElementById("modal-author"),
-  modalBody: document.getElementById("modal-body"),
-  modalTags: document.getElementById("modal-tags")
+  listView: document.getElementById("list-view"),
+  drawersMenuList: document.getElementById("drawers-menu-list"),
+  postView: document.getElementById("post-view"),
+  backBtn: document.getElementById("back-btn"),
+  postDrawerTag: document.getElementById("post-drawer-tag"),
+  postDate: document.getElementById("post-date"),
+  postAuthor: document.getElementById("post-author"),
+  postTitle: document.getElementById("post-title"),
+  postBody: document.getElementById("post-body"),
+  postTags: document.getElementById("post-tags")
 };
 
 async function init() {
@@ -41,6 +44,7 @@ async function init() {
 
     renderMenuList();
     bindEvents();
+    handleRouteFromHash();
   } catch (err) {
     elements.drawersMenuList.innerHTML = `
       <div class="empty-state">
@@ -138,8 +142,8 @@ function renderMenuList() {
           </div>
         `;
 
-        postEl.querySelector(".post-title").addEventListener("click", () => openModal(post));
-        postEl.querySelector(".read-btn").addEventListener("click", () => openModal(post));
+        postEl.querySelector(".post-title").addEventListener("click", () => openPostPage(post, true));
+        postEl.querySelector(".read-btn").addEventListener("click", () => openPostPage(post, true));
         dropdown.appendChild(postEl);
       });
     }
@@ -158,26 +162,55 @@ function renderMenuList() {
   }
 }
 
-function openModal(post) {
-  elements.modalDrawer.textContent = getDrawerName(post.drawer);
-  elements.modalDate.textContent = `${formatDate(post.date)} · ${post.readTime || "3 నిమిషాలు"}`;
-  elements.modalTitle.textContent = post.title;
-  elements.modalAuthor.textContent = post.author ? `రచన: ${post.author}` : "";
+function openPostPage(post, pushHistory = true) {
+  state.activePostId = post.id;
+  state.openDrawers.add(post.drawer);
+
+  elements.postDrawerTag.textContent = getDrawerName(post.drawer);
+  elements.postDate.textContent = `${formatDate(post.date)} · ${post.readTime || "3 నిమిషాలు"}`;
+  elements.postAuthor.textContent = post.author ? `రచన: ${post.author}` : "";
+  elements.postTitle.textContent = post.title;
 
   const paragraphs = Array.isArray(post.content) ? post.content : [post.content];
-  elements.modalBody.innerHTML = paragraphs.map((p) => `<p>${p}</p>`).join("");
+  elements.postBody.innerHTML = paragraphs.map((p) => `<p>${p}</p>`).join("");
 
-  elements.modalTags.innerHTML = (post.tags || [])
+  elements.postTags.innerHTML = (post.tags || [])
     .map((tag) => `<span class="tag">#${tag}</span>`)
     .join("");
 
-  elements.modal.classList.remove("hidden");
-  document.body.style.overflow = "hidden";
+  elements.listView.classList.add("hidden");
+  elements.searchBox.classList.add("hidden");
+  elements.postView.classList.remove("hidden");
+  window.scrollTo({ top: 0, behavior: "instant" });
+
+  if (pushHistory) {
+    history.pushState({ postId: post.id }, "", `#post/${encodeURIComponent(post.id)}`);
+  }
 }
 
-function closeModal() {
-  elements.modal.classList.add("hidden");
-  document.body.style.overflow = "";
+function showListView(pushHistory = true) {
+  state.activePostId = null;
+  elements.postView.classList.add("hidden");
+  elements.listView.classList.remove("hidden");
+  elements.searchBox.classList.remove("hidden");
+  renderMenuList();
+
+  if (pushHistory && window.location.hash) {
+    history.pushState({}, "", window.location.pathname + window.location.search);
+  }
+}
+
+function handleRouteFromHash() {
+  const hash = window.location.hash || "";
+  if (hash.startsWith("#post/")) {
+    const id = decodeURIComponent(hash.slice(6));
+    const found = state.posts.find((p) => p.id === id);
+    if (found) {
+      openPostPage(found, false);
+      return;
+    }
+  }
+  showListView(false);
 }
 
 function formatDate(dateStr) {
@@ -196,14 +229,22 @@ function bindEvents() {
     renderMenuList();
   });
 
-  elements.modalClose.addEventListener("click", closeModal);
-  elements.modalBackdrop.addEventListener("click", closeModal);
-
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && !elements.modal.classList.contains("hidden")) {
-      closeModal();
+  elements.backBtn.addEventListener("click", () => {
+    if (window.location.hash.startsWith("#post/")) {
+      history.back();
+    } else {
+      showListView(true);
     }
   });
+
+  elements.brandHome.addEventListener("click", () => {
+    if (state.activePostId) {
+      showListView(true);
+    }
+  });
+
+  window.addEventListener("popstate", handleRouteFromHash);
+  window.addEventListener("hashchange", handleRouteFromHash);
 }
 
 init();
